@@ -361,7 +361,21 @@ class Query:
         self.query.setdefault('range', DEFAULT_RANGE.copy())[0] = offset
         return self
 
-    def set_markets(self, *markets: str) -> Self:
+    def clear_columns(self) -> Self:
+        """
+        Remove all columns from the query (except for the ticker, which is always returned).
+        """
+        self.query['columns'] = []
+        return self
+
+    def clear_sort(self) -> Self:
+        """
+        Remove the sorting from the query.
+        """
+        self.query.pop('sort', None)
+        return self
+
+    def set_markets(self, *markets: str | list[str]) -> Self:
         """
         This method allows you to select the market/s which you want to query.
 
@@ -441,13 +455,19 @@ class Query:
         :param markets: one or more markets from `tradingview_screener.constants.MARKETS`
         :return: Self
         """
+        # if the user passed a list as the first argument, we flatten it
+        if len(markets) == 1 and isinstance(markets[0], list):
+            markets = tuple(markets[0])
+
         if len(markets) == 1:
             market = markets[0]
+            if not isinstance(market, str):
+                raise TypeError(f'market must be a string, not {type(market).__name__}')
             self.url = URL.format(market=market)
             self.query['markets'] = [market]
         else:  # len(markets) == 0 or len(markets) > 1
             self.url = URL.format(market='global')
-            self.query['markets'] = list(markets)
+            self.query['markets'] = list(markets)  # type: ignore
 
         return self
 
